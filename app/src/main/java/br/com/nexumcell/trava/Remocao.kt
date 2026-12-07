@@ -33,13 +33,17 @@ object Remocao {
     fun confere(ctx: Context, digitado: String): Boolean {
         val st = Store(ctx)
         val cod = digitado.filter { it.isDigit() }
-        if (cod.length != 10 || st.segredo.isEmpty()) return false
+        if (cod.length != 10) return false
+        // chave do aparelho; enquanto ela não chegou ao painel (instalação sem contrato carregado),
+        // vale também o código feito com o token da instalação, que só o painel da loja conhece
+        val chaves = listOfNotNull(st.segredo.ifEmpty { null }, if (!st.chaveEnviada) st.token.ifEmpty { null } else null)
+        if (chaves.isEmpty()) return false
         val hoje = LocalDate.now(FUSO)
         val usados = st.codigosUsados.split(",").filter { it.isNotEmpty() }.toMutableList()
         for (dia in listOf(hoje, hoje.minusDays(1))) {
             val chave = "R:$dia"
             if (chave in usados) continue
-            if (calcular(st.segredo, dia.toString()) == cod) {
+            if (chaves.any { calcular(it, dia.toString()) == cod }) {
                 usados.add(chave)
                 st.codigosUsados = usados.takeLast(200).joinToString(",")
                 return true

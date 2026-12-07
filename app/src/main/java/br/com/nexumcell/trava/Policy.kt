@@ -193,28 +193,37 @@ object Policy {
      * Proteção contra reset pelo recovery (botões): após formatar, o aparelho só passa
      * da tela inicial com uma das contas Google da loja. "contas" = IDs numéricos das contas.
      */
-    fun aplicarFrp(ctx: Context, contas: List<String>) {
+    fun aplicarFrp(ctx: Context, contasBrutas: List<String>) {
         if (!isOwner(ctx)) return
         val st = Store(ctx)
+        // O FRP só aceita o ID numérico da conta Google (ex.: 1012345678901234567890). E-mail não funciona:
+        // antes o app "aplicava" o e-mail, marcava como protegido e o aparelho continuava saindo no hard reset.
+        val contas = contasBrutas.map { it.trim() }.filter { it.length >= 10 && it.all(Char::isDigit) }
         val chave = contas.joinToString(",")
         if (chave == st.frpAplicado) return
         val dpm = dpm(ctx); val a = admin(ctx)
-        if (Build.VERSION.SDK_INT >= 30) tenta("frpPolicy") {
-            val pol = if (contas.isEmpty()) null else FactoryResetProtectionPolicy.Builder()
-                .setFactoryResetProtectionAccounts(contas)
-                .setFactoryResetProtectionEnabled(true)
-                .build()
-            dpm.setFactoryResetProtectionPolicy(a, pol)
+        var ok = contas.isEmpty()
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                val pol = if (contas.isEmpty()) null else FactoryResetProtectionPolicy.Builder()
+                    .setFactoryResetProtectionAccounts(contas)
+                    .setFactoryResetProtectionEnabled(true)
+                    .build()
+                dpm.setFactoryResetProtectionPolicy(a, pol)
+                ok = true
+            } catch (e: Throwable) { Log.w(TAG, "frpPolicy: ${e.message}") }
         }
-        tenta("frpLegacy") {
+        try {
             val b = Bundle()
             if (contas.isNotEmpty()) b.putStringArray("factoryResetProtectionAdmin", contas.toTypedArray())
             dpm.setApplicationRestrictions(a, "com.google.android.gms", b)
             ctx.sendBroadcast(Intent("com.google.android.gms.auth.FRP_CONFIG_CHANGED")
                 .setPackage("com.google.android.gms")
                 .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES))
-        }
-        st.frpAplicado = chave
+            if (Build.VERSION.SDK_INT < 30) ok = true
+        } catch (e: Throwable) { Log.w(TAG, "frpLegacy: ${e.message}") }
+        // só marca como protegido se deu certo — senão o painel mostra "Vulnerável a reset" e tenta de novo no próximo sync
+        st.frpAplicado = if (ok) chave else ""
     }
 
     /** Redes sociais, vídeo e jogos populares: bloqueados na etapa "funções limitadas". WhatsApp, banco e ligações continuam. */

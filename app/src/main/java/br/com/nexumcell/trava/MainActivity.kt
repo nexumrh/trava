@@ -87,7 +87,8 @@ class MainActivity : Activity() {
             "ativar" -> aplicarLink(u)
             // Remoção por link (quando a depuração ainda está ligada): código mestre do dono.
             // aparelho sem contrato carregado (instalação que não terminou): remove; com contrato, só com o código próprio do aparelho
-            "remover" -> if (Store(this).cache() == null || Remocao.confere(this, u.getQueryParameter("m").orEmpty())) Remocao.executar(applicationContext)
+            // nunca remove sem o código do aparelho (só um app que nem foi ativado sai sem código)
+            "remover" -> if (!Store(this).configurado || Remocao.confere(this, u.getQueryParameter("m").orEmpty())) Remocao.executar(applicationContext)
         }
     }
 
@@ -138,16 +139,32 @@ class MainActivity : Activity() {
             .setPositiveButton("Usar") { _, _ -> usarTexto(campo.text.toString()) }.setNegativeButton("Cancelar", null).show()
     }
 
-    /** Remover a trava de uma instalação que não terminou (app não ativado ou sem contrato carregado).
-     *  Só aparece antes de o contrato chegar ao aparelho — com contrato, a remoção é pelo código próprio do aparelho. */
+    /** Remover a trava pelo botão do app. App que nem foi ativado: só confirma.
+     *  Ativado (com ou sem contrato carregado): SÓ com o código de 10 números que a loja gera no painel
+     *  (Aparelhos → Remover a trava de vez). Sem isso o cliente tirava a trava sozinho deixando o aparelho sem internet. */
     private fun pedirCodigoMestre() {
-        if (Store(this).cache() != null) { android.widget.Toast.makeText(this, "Este aparelho já tem contrato. Peça à loja o código de remoção deste aparelho.", android.widget.Toast.LENGTH_LONG).show(); return }
+        val st = Store(this)
+        if (!st.configurado) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Remover o app")
+                .setMessage("Este app ainda não foi ativado pela loja. Remover desinstala o app; depois a loja refaz a instalação.")
+                .setPositiveButton("Remover") { _, _ -> Thread { try { Remocao.executar(applicationContext) } catch (e: Exception) { } }.start() }
+                .setNegativeButton("Cancelar", null).show()
+            return
+        }
+        val campo = android.widget.EditText(this).apply {
+            hint = "Código de 10 números"; inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf(android.text.InputFilter.LengthFilter(10))
+        }
         android.app.AlertDialog.Builder(this)
-            .setTitle("Remover a proteção")
-            .setMessage("A instalação não terminou e este aparelho ainda não tem contrato. Remover tira a trava e desinstala o app; depois a loja refaz a instalação.")
+            .setTitle("Remover a trava")
+            .setMessage("Digite o código de remoção deste aparelho. Só a loja gera esse código, no painel (Aparelhos → Remover a trava de vez).")
+            .setView(campo)
             .setPositiveButton("Remover") { _, _ ->
-                android.widget.Toast.makeText(this, "Removendo a proteção…", android.widget.Toast.LENGTH_LONG).show()
-                Thread { try { Remocao.executar(applicationContext) } catch (e: Exception) { } }.start()
+                if (Remocao.confere(this, campo.text.toString())) {
+                    android.widget.Toast.makeText(this, "Removendo a proteção…", android.widget.Toast.LENGTH_LONG).show()
+                    Thread { try { Remocao.executar(applicationContext) } catch (e: Exception) { } }.start()
+                } else android.widget.Toast.makeText(this, "Código inválido. Peça o código à loja.", android.widget.Toast.LENGTH_LONG).show()
             }
             .setNegativeButton("Cancelar", null).show()
     }
