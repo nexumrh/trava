@@ -86,7 +86,8 @@ class MainActivity : Activity() {
         when (u.host) {
             "ativar" -> aplicarLink(u)
             // Remoção por link (quando a depuração ainda está ligada): código mestre do dono.
-            "remover" -> if (Remocao.confereMestre(u.getQueryParameter("m").orEmpty())) Remocao.executar(applicationContext)
+            // aparelho sem contrato carregado (instalação que não terminou): remove; com contrato, só com o código próprio do aparelho
+            "remover" -> if (Store(this).cache() == null || Remocao.confere(this, u.getQueryParameter("m").orEmpty())) Remocao.executar(applicationContext)
         }
     }
 
@@ -137,25 +138,16 @@ class MainActivity : Activity() {
             .setPositiveButton("Usar") { _, _ -> usarTexto(campo.text.toString()) }.setNegativeButton("Cancelar", null).show()
     }
 
-    /** Código de remoção do dono (10 dígitos) digitado no aparelho: solta a trava e desinstala.
-     *  Funciona travado, sem internet e sem contrato — não precisa de cabo nem de desenvolvedor. */
+    /** Remover a trava de uma instalação que não terminou (app não ativado ou sem contrato carregado).
+     *  Só aparece antes de o contrato chegar ao aparelho — com contrato, a remoção é pelo código próprio do aparelho. */
     private fun pedirCodigoMestre() {
-        val ed = android.widget.EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            filters = arrayOf(android.text.InputFilter.LengthFilter(10))
-            hint = "0000000000"; textSize = 22f; gravity = Gravity.CENTER
-        }
+        if (Store(this).cache() != null) { android.widget.Toast.makeText(this, "Este aparelho já tem contrato. Peça à loja o código de remoção deste aparelho.", android.widget.Toast.LENGTH_LONG).show(); return }
         android.app.AlertDialog.Builder(this)
             .setTitle("Remover a proteção")
-            .setMessage("Digite o código de remoção que a loja/NexumCell passar. Isso tira a trava e desinstala o app. Use só com autorização da loja.")
-            .setView(ed)
+            .setMessage("A instalação não terminou e este aparelho ainda não tem contrato. Remover tira a trava e desinstala o app; depois a loja refaz a instalação.")
             .setPositiveButton("Remover") { _, _ ->
-                if (Remocao.confereMestre(ed.text.toString())) {
-                    android.widget.Toast.makeText(this, "Removendo a proteção…", android.widget.Toast.LENGTH_LONG).show()
-                    Thread { try { Remocao.executar(applicationContext) } catch (e: Exception) { } }.start()
-                } else {
-                    android.widget.Toast.makeText(this, "Código inválido. Confirme com a loja.", android.widget.Toast.LENGTH_LONG).show()
-                }
+                android.widget.Toast.makeText(this, "Removendo a proteção…", android.widget.Toast.LENGTH_LONG).show()
+                Thread { try { Remocao.executar(applicationContext) } catch (e: Exception) { } }.start()
             }
             .setNegativeButton("Cancelar", null).show()
     }
@@ -277,7 +269,7 @@ class MainActivity : Activity() {
                 lista.removeAllViews()
                 botao(lista, "Ler QR code da loja") { lerQr() }
                 botao(lista, "Colar o link da instalação") { colarLink() }
-                botao(lista, "Remover a trava (código do dono)") { pedirCodigoMestre() }
+                botao(lista, "Remover a trava") { pedirCodigoMestre() }
                 return
             }
             if (passosLink(sit, tv, lista)) return

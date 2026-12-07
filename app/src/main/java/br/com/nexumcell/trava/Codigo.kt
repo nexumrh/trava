@@ -14,7 +14,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 object Codigo {
     private const val MAX_N = 50
-    private const val MAX_ERROS = 5
+    private const val MAX_ERROS = 4
     private const val ESPERA_MS = 30 * 60 * 1000L
     private val FUSO: ZoneId = ZoneId.of("America/Sao_Paulo")
 
@@ -45,7 +45,7 @@ object Codigo {
                 if (calcular(st.segredo, dia.toString(), n) == cod) {
                     usados.add(chave)
                     st.codigosUsados = usados.takeLast(200).joinToString(",")
-                    st.errosCodigo = 0
+                    st.errosCodigo = 0; st.bloqueiosCodigo = 0
                     val horas = st.cache()?.optLong("codigoHoras", 48L)?.coerceIn(1L, 240L) ?: 48L
                     st.liberadoLocalAte = agora + horas * 3_600_000L
                     return null
@@ -53,7 +53,12 @@ object Codigo {
             }
         }
         st.errosCodigo = st.errosCodigo + 1
-        if (st.errosCodigo >= MAX_ERROS) { st.codigoBloqueadoAte = agora + ESPERA_MS; st.errosCodigo = 0 }
+        if (st.errosCodigo >= MAX_ERROS) {
+            // espera que dobra a cada novo bloqueio: 30 min, 1 h, 2 h, 4 h... até 24 h (evita adivinhar o código)
+            val nivel = st.bloqueiosCodigo.coerceIn(0L, 6L)
+            st.codigoBloqueadoAte = agora + minOf(ESPERA_MS shl nivel.toInt(), 24 * 3_600_000L)
+            st.bloqueiosCodigo = st.bloqueiosCodigo + 1; st.errosCodigo = 0
+        }
         return I18n.t("Código inválido ou já usado. Peça um código novo à loja.")
     }
 }

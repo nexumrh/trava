@@ -118,6 +118,10 @@ class Store(ctx: Context) {
     var codigoBloqueadoAte: Long
         get() = l("codigoBloqueadoAte")
         set(v) { pl("codigoBloqueadoAte", v) }
+    /** quantas vezes o código sem internet já foi bloqueado seguidas (a espera dobra a cada vez) */
+    var bloqueiosCodigo: Long
+        get() = l("bloqueiosCodigo")
+        set(v) { pl("bloqueiosCodigo", v) }
 
     // Chip que estava no aparelho (para detectar troca)
     var chipBase: String
