@@ -24,6 +24,14 @@ class Store(ctx: Context) {
         get() = s("projectId")
         set(v) { ps("projectId", v) }
 
+    // Instalado pelo Samsung Knox (KME): segredo do perfil e endereço do servidor para religar após reset
+    var kme: String
+        get() = s("kme")
+        set(v) { ps("kme", v) }
+    var servidorKme: String
+        get() = s("servidorKme")
+        set(v) { ps("servidorKme", v) }
+
     // Instalado por link (sem QR): administrador comum + sobreposição, proteção reduzida
     var modoLink: Boolean
         get() = p.getBoolean("modoLink", false)
@@ -178,6 +186,8 @@ class Store(ctx: Context) {
         b.getString("token")?.takeIf { it.isNotBlank() }?.let { token = it }
         b.getString("apiKey")?.takeIf { it.isNotBlank() }?.let { apiKey = it }
         b.getString("projectId")?.takeIf { it.isNotBlank() }?.let { projectId = it }
+        b.getString("kme")?.takeIf { it.isNotBlank() }?.let { kme = it }
+        b.getString("servidor")?.takeIf { it.isNotBlank() }?.let { servidorKme = it.trim().trimEnd('/') }
     }
 
     // suporte: momento em que o cliente foi passado da assistente para o atendente humano

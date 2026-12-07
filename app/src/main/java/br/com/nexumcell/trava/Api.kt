@@ -90,6 +90,19 @@ class Api(private val ctx: Context) {
     }
 
     /** Guarda o segredo do código sem internet em chavesTrava/{token} (cria uma vez; só a equipe lê). */
+    /** Depois de um reset (instalado de novo pelo Knox): acha o contrato pelo IMEI.
+     *  Retorna (token, chave) ou null se não houver contrato ativo. Lança IOException sem internet. */
+    fun religar(imeis: List<String>): Pair<String, String>? {
+        val base = st.servidorKme.ifEmpty { "https://nexumcell-servidor.wevellenerrera21.workers.dev" }
+        val body = JSONObject().put("k", st.kme).put("imeis", JSONArray(imeis)).toString()
+        val (code, txt) = http("POST", "$base/api/religar", body, null)
+        if (code == 404) return null
+        if (code !in 200..299) throw IOException("religar ($code): $txt")
+        val j = JSONObject(txt)
+        val t = j.optString("token")
+        return if (t.isEmpty()) null else t to j.optString("chave")
+    }
+
     fun enviarChave(segredo: String): Boolean {
         val url = "https://firestore.googleapis.com/v1/projects/${st.projectId}/databases/(default)/documents/chavesTrava?documentId=${st.token}"
         val body = JSONObject().put("fields", JSONObject().put("k", Fs.encode(segredo)).put("em", Fs.encode(System.currentTimeMillis())))

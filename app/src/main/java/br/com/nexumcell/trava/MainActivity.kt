@@ -88,7 +88,7 @@ class MainActivity : Activity() {
             // Remoção por link (quando a depuração ainda está ligada): código mestre do dono.
             // aparelho sem contrato carregado (instalação que não terminou): remove; com contrato, só com o código próprio do aparelho
             // nunca remove sem o código do aparelho (só um app que nem foi ativado sai sem código)
-            "remover" -> if (!Store(this).configurado || Remocao.confere(this, u.getQueryParameter("m").orEmpty())) Remocao.executar(applicationContext)
+            "remover" -> if ((!Store(this).configurado && Store(this).kme.isEmpty()) || Remocao.confere(this, u.getQueryParameter("m").orEmpty())) Remocao.executar(applicationContext)
         }
     }
 
@@ -144,6 +144,13 @@ class MainActivity : Activity() {
      *  (Aparelhos → Remover a trava de vez). Sem isso o cliente tirava a trava sozinho deixando o aparelho sem internet. */
     private fun pedirCodigoMestre() {
         val st = Store(this)
+        if (!st.configurado && st.kme.isNotEmpty()) {
+            // instalado pelo Knox depois de um reset: só sai quando a loja tirar o aparelho do Knox
+            android.app.AlertDialog.Builder(this).setTitle("Proteção da loja")
+                .setMessage("Este aparelho é protegido pela loja. Conecte à internet para carregar o seu contrato. Se o aparelho já foi quitado, fale com a loja.")
+                .setPositiveButton("Tentar de novo") { _, _ -> atualizar() }.setNegativeButton("Fechar", null).show()
+            return
+        }
         if (!st.configurado) {
             android.app.AlertDialog.Builder(this)
                 .setTitle("Remover o app")
