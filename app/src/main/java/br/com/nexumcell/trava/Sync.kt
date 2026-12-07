@@ -26,6 +26,7 @@ object Sync {
 
     private fun executarInterno(ctx: Context): Boolean {
         val st = Store(ctx)
+        if (!st.finalizado && !st.configurado && st.kme.isNotEmpty() && Policy.isOwner(ctx)) religar(ctx, st)
         if (st.finalizado || !st.configurado) return false
         var agora = Relogio.agora(ctx)
         val pagasAntes = st.cache()?.let { pagas(it) } ?: -1
@@ -191,6 +192,19 @@ object Sync {
     } catch (e: Throwable) { mapOf("erro" to (e.message ?: "")) }
 
     @Suppress("MissingPermission")
+    /** Aparelho zerado e reinstalado pelo Knox: busca o contrato pelo IMEI e volta a travar como antes. */
+    private fun religar(ctx: Context, st: Store) {
+        val imeis = listOf(imei(ctx, 0), imei(ctx, 1)).filter { it.length == 15 }.distinct()
+        if (imeis.isEmpty()) return
+        try {
+            val r = Api(ctx).religar(imeis) ?: return
+            st.token = r.first
+            if (r.second.length >= 32) { st.segredo = r.second; st.chaveEnviada = true }
+            st.ultimoSyncOk = System.currentTimeMillis()
+            Log.i(TAG, "trava religada pelo IMEI")
+        } catch (e: Exception) { Log.w(TAG, "religar: ${e.message}") }
+    }
+
     private fun imei(ctx: Context, slot: Int): String = try {
         ctx.getSystemService(TelephonyManager::class.java)?.getImei(slot) ?: ""
     } catch (e: Throwable) { "" }
