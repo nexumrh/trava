@@ -288,6 +288,7 @@ object Policy {
     /** Contrato quitado/cancelado: remove tudo e deixa de ser administrador. */
     fun removerTudo(ctx: Context) {
         val st = Store(ctx)
+        try { Knox.liberar(ctx) } catch (e: Throwable) { } // antes de deixar de ser administrador
         liberar(ctx)
         parcial(ctx, false, null)
         Agendador.cancelar(ctx)
@@ -311,6 +312,7 @@ object Policy {
         if (r.final) { removerTudo(ctx); return }
         val contas = d.optString("frpContas").split(",", ";", " ", "\n").map { it.trim() }.filter { it.isNotEmpty() }
         aplicarFrp(ctx, contas)
+        try { Knox.proteger(ctx, d.optString("knoxChave")) } catch (e: Throwable) { }
         protecoes(ctx, d)
         parcial(ctx, r.nivel == 2, d)
         // instalado por link e o cliente desativou o administrador: bloqueia até a loja reativar

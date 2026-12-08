@@ -167,6 +167,7 @@ object Sync {
         "liberadoCodigoAte" to Store(ctx).liberadoLocalAte,
         "protecoes" to Policy.protecoesAtivas,
         "frpOk" to Policy.frpOk(ctx),
+        "knox" to Knox.status,
         "pendencias" to Policy.pendenciasCriticas(ctx),
         "codigoBloqueado" to (Store(ctx).codigoBloqueadoAte > System.currentTimeMillis()),
         "relogio" to Relogio.info(ctx),
