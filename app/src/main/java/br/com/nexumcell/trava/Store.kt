@@ -146,6 +146,10 @@ class Store(ctx: Context) {
     var chipBase: String
         get() = s("chipBase")
         set(v) { ps("chipBase", v) }
+    /** desde quando o aparelho está sem nenhum chip (0 = tem chip) — remoção do chip conta como troca */
+    var semChipDesde: Long
+        get() = l("semChipDesde")
+        set(v) { pl("semChipDesde", v) }
     /** Último pedido de localização já respondido (cada pedido do painel é atendido uma vez só). */
     var localPedidoFeito: String
         get() = s("localPedidoFeito")
