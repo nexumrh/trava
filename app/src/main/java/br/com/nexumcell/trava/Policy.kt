@@ -210,7 +210,11 @@ object Policy {
                     .setFactoryResetProtectionEnabled(true)
                     .build()
                 dpm.setFactoryResetProtectionPolicy(a, pol)
-                ok = true
+                // confere de volta: só conta como protegido se o Android gravou as mesmas contas
+                ok = try {
+                    val lida = dpm.getFactoryResetProtectionPolicy(a)
+                    contas.isEmpty() || (lida != null && lida.isFactoryResetProtectionEnabled && lida.factoryResetProtectionAccounts.containsAll(contas))
+                } catch (e: Throwable) { true } // aparelho não deixa ler: confia no que foi gravado
             } catch (e: Throwable) { Log.w(TAG, "frpPolicy: ${e.message}") }
         }
         try {

@@ -111,6 +111,13 @@ class Api(private val ctx: Context) {
         throw IOException("chave ($code): $txt")
     }
 
+    /** Aviso rápido "estou desligando" (para o servidor perceber um possível hard reset). */
+    fun marcarDesligado(em: Long) {
+        val body = JSONObject().put("fields", JSONObject().put("checkin", JSONObject().put("mapValue",
+            JSONObject().put("fields", JSONObject().put("desligadoEm", Fs.encode(em))))))
+        http("PATCH", docUrl() + "?updateMask.fieldPaths=checkin.desligadoEm", body.toString(), idToken())
+    }
+
     fun enviarCheckin(info: Map<String, Any?>) {
         val body = JSONObject().put("fields", JSONObject().put("checkin", Fs.encode(info)))
         val (code, txt) = http("PATCH", docUrl() + "?updateMask.fieldPaths=checkin", body.toString(), idToken())

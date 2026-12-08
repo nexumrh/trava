@@ -48,6 +48,13 @@ class NexumApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Push.iniciar(this)
+        // Android 8+: o aviso de desligamento chega com certeza a um receptor registrado em execução
+        try {
+            val f = android.content.IntentFilter(android.content.Intent.ACTION_SHUTDOWN)
+            f.addAction("android.intent.action.QUICKBOOT_POWEROFF"); f.addAction(android.content.Intent.ACTION_REBOOT)
+            if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(DesligarReceiver(), f, android.content.Context.RECEIVER_EXPORTED)
+            else registerReceiver(DesligarReceiver(), f)
+        } catch (e: Throwable) { }
     }
 }
 
