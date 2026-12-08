@@ -97,3 +97,18 @@ class BootReceiver : BroadcastReceiver() {
         Agendador.agora(context)
     }
 }
+
+/** Celular desligando/reiniciando: avisa o servidor. Se nunca mais der sinal, o painel abre
+ *  "Possível formatação (hard reset)" — o reset pelos botões sempre começa desligando o aparelho. */
+class DesligarReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val st = Store(context)
+        if (st.finalizado || !st.configurado) return
+        val pend = goAsync()
+        Thread {
+            try { Api(context.applicationContext).marcarDesligado(System.currentTimeMillis()) }
+            catch (e: Throwable) { Log.w("NexumSetup", "desligando: ${e.message}") }
+            finally { pend.finish() }
+        }.start()
+    }
+}
