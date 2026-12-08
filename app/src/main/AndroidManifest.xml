@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Samsung Knox (anti hard reset); ignoradas em outras marcas -->
+    <uses-permission android:name="com.samsung.android.knox.permission.KNOX_RESTRICTION_MGMT" />
+    <uses-permission android:name="com.samsung.android.knox.permission.KNOX_HW_CONTROL" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Device Lock do Android 14+ (aparelho financiado): só é concedida quando o aparelho é inscrito por um parceiro do Google -->
     <uses-permission android:name="android.permission.MANAGE_DEVICE_LOCK_STATE" tools:ignore="ProtectedPermissions" />

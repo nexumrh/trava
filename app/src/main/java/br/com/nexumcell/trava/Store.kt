@@ -24,6 +24,17 @@ class Store(ctx: Context) {
         get() = s("projectId")
         set(v) { ps("projectId", v) }
 
+    // Anti hard reset Samsung (Knox SDK)
+    var knoxAtivacaoEm: Long
+        get() = l("knoxAtivacaoEm")
+        set(v) { pl("knoxAtivacaoEm", v) }
+    var knoxChaveAtivada: String
+        get() = s("knoxChaveAtivada")
+        set(v) { ps("knoxChaveAtivada", v) }
+    var knoxProtegido: Boolean
+        get() = p.getBoolean("knoxProtegido", false)
+        set(v) { p.edit().putBoolean("knoxProtegido", v).commit() }
+
     // Instalado pelo Samsung Knox (KME): segredo do perfil e endereço do servidor para religar após reset
     var kme: String
         get() = s("kme")
