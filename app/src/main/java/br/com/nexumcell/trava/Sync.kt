@@ -66,9 +66,14 @@ object Sync {
         val chipAtual = chip["id"]?.toString().orEmpty()
         if (chipAtual.isNotEmpty() && (st.chipBase.isEmpty() || chipAtual == d.optString("chipAceito"))) st.chipBase = chipAtual
         val chipTrocado = chipAtual.isNotEmpty() && st.chipBase.isNotEmpty() && chipAtual != st.chipBase
-        chipCache = chip + mapOf("trocado" to chipTrocado)
-        if (chipTrocado && !r.final && !r.travar && st.liberadoLocalAte <= agora && d.optString("acaoTrocaChip", "avisar") == "travar") {
-            r = Resultado(true, "Chip trocado. Procure a loja para liberar o aparelho.")
+        // chip removido (padrão PayJoy/CrediSmart): sem nenhum chip por mais de N horas conta como troca
+        val semChip = chip["ausente"] == true
+        if (!semChip || st.chipBase.isEmpty()) { if (st.semChipDesde != 0L) st.semChipDesde = 0L } else if (st.semChipDesde == 0L) st.semChipDesde = agora
+        val horasSemChip = d.optLong("horasSemChip", 6L).coerceIn(1L, 168L)
+        val chipRemovido = st.semChipDesde > 0L && agora - st.semChipDesde > horasSemChip * 3600 * 1000L
+        chipCache = chip + mapOf("trocado" to chipTrocado, "removido" to chipRemovido, "semChipDesde" to st.semChipDesde)
+        if ((chipTrocado || chipRemovido) && !r.final && !r.travar && st.liberadoLocalAte <= agora && d.optString("acaoTrocaChip", "avisar") == "travar") {
+            r = Resultado(true, if (chipRemovido) "O chip foi retirado do aparelho. Coloque o chip cadastrado ou procure a loja." else "Chip trocado. Procure a loja para liberar o aparelho.")
         }
         // roubo comunicado com autorização do cliente: manda a localização a cada sincronização
         val roubo = d.optJSONObject("roubo")
@@ -142,7 +147,9 @@ object Sync {
         // país do chip e da rede onde o celular está agora (br, py, ar…) — para o alerta de aparelho fora do país
         val paisChip = (try { tm?.simCountryIso } catch (e: Throwable) { null }).orEmpty().lowercase()
         val paisRede = (try { tm?.networkCountryIso } catch (e: Throwable) { null }).orEmpty().lowercase()
-        mapOf("id" to id, "operadora" to operadora, "qtd" to subs.size, "paisChip" to paisChip, "paisRede" to paisRede)
+        // sem chip no slot (não precisa de permissão; não confunde "sem permissão" com "sem chip")
+        val ausente = (try { tm?.simState == TelephonyManager.SIM_STATE_ABSENT } catch (e: Throwable) { false }) && subs.isEmpty()
+        mapOf("id" to id, "operadora" to operadora, "qtd" to subs.size, "paisChip" to paisChip, "paisRede" to paisRede, "ausente" to ausente)
     } catch (e: Throwable) { mapOf("id" to "", "operadora" to "", "qtd" to 0) }
 
     private fun checkin(ctx: Context, r: Resultado): Map<String, Any?> = mapOf(
