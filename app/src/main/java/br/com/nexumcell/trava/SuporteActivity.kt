@@ -112,12 +112,12 @@ class SuporteActivity : Activity() {
 
     /* ---------- modo assistente (sempre o primeiro atendimento) ---------- */
     private fun abrirAssistente() {
-        subtitulo.text = "● Assistente virtual · responde na hora"
+        subtitulo.text = "● NAOMI, assistente virtual · responde na hora"
         campo.hint = "Escreva sua dúvida"
         atalhos.visibility = View.VISIBLE
         linkModo.visibility = View.GONE
         lista.removeAllViews(); historico.clear(); naoEntendeu = 0; naoResolveu = 0; pediuAtendente = 0
-        val oi = "Olá" + (if (nome().isNotEmpty()) ", ${nome()}" else "") + "! Sou a assistente virtual da NexumCell."
+        val oi = "Olá" + (if (nome().isNotEmpty()) ", ${nome()}" else "") + "! Sou a NAOMI, assistente virtual da NexumCell."
         bolha(if (bloqueado) "$oi Vi que seu aparelho está bloqueado. Posso tentar liberar agora por 24 horas para você pagar com calma."
               else "$oi Posso te ajudar com parcelas, pagamento por PIX, mais prazo para pagar, quitação e vencimento. Escolha um assunto abaixo ou escreva sua dúvida.", false)
         if (bloqueado) {
@@ -134,7 +134,7 @@ class SuporteActivity : Activity() {
         campo.hint = I18n.t("Escreva para o Suporte NexumCell")
         atalhos.visibility = View.GONE
         linkModo.visibility = View.VISIBLE
-        linkModo.text = "Voltar para a assistente virtual"
+        linkModo.text = "Voltar para a NAOMI"
         linkModo.setOnClickListener { st.suporteHumanoEm = 0; abrirAssistente() }
         ultimoCount = -1; carregar()
     }
@@ -227,7 +227,7 @@ class SuporteActivity : Activity() {
         bolha("$intro Posso chamar um atendente da equipe NexumCell para continuar com você. O atendimento humano pode levar alguns minutos.", false)
         val linha = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
         linha.addView(chip("Chamar atendente") { linha.visibility = View.GONE; transferir(pergunta) })
-        linha.addView(chip("Continuar com a assistente") { linha.visibility = View.GONE; naoResolveu = 0; bolha("Certo! Pode escrever sua dúvida.", false) })
+        linha.addView(chip("Continuar com a NAOMI") { linha.visibility = View.GONE; naoResolveu = 0; bolha("Certo! Pode escrever sua dúvida.", false) })
         lista.addView(linha)
         rolar.post { rolar.fullScroll(ScrollView.FOCUS_DOWN) }
     }
@@ -255,7 +255,7 @@ class SuporteActivity : Activity() {
         }
         val local = Assistente.responder(q, d)
         if (local != null) {
-            bolha(local.texto, false); historico.add("Assistente: ${local.texto}")
+            bolha(local.texto, false); historico.add("NAOMI: ${local.texto}")
             if (local.transferir) transferir(q) else if (!q.contains("obrigad", true)) opcoesDepois(q)
             return
         }
@@ -272,7 +272,7 @@ class SuporteActivity : Activity() {
             } catch (e: Exception) { null }
             runOnUiThread {
                 if (resp != null) {
-                    espera.text = resp; historico.add("Assistente: $resp"); naoEntendeu = 0; opcoesDepois(q)
+                    espera.text = resp; historico.add("NAOMI: $resp"); naoEntendeu = 0; opcoesDepois(q)
                 } else if (++naoEntendeu >= LIMITE) {
                     espera.text = "Não consegui entender bem."
                     oferecerAtendente(q, "")
@@ -341,7 +341,7 @@ class SuporteActivity : Activity() {
     }
 
     private fun pedirPrazo() {
-        historico.add("Assistente: ofereceu prazo extra")
+        historico.add("NAOMI: ofereceu prazo extra")
         bolha("Posso te dar até 48 horas a mais para pagar a parcela que está vencendo, sem bloquear o celular. Esse prazo extra vale 1 vez por parcela. Quer usar agora?", false)
         val linha = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
         linha.addView(chip("Sim, quero o prazo") { linha.visibility = View.GONE; bolha("Sim, quero o prazo", true); confirmarPrazo() })
@@ -358,7 +358,7 @@ class SuporteActivity : Activity() {
                 if (code in 200..299 && j.optBoolean("ok")) {
                     val ate = j.optLong("liberadoAte"); aplicarLiberacao(ate)
                     espera.text = "Pronto! A parcela ${j.optInt("parcela")} ganhou ${j.optInt("horas", 48)} horas a mais. Seu celular não será bloqueado até ${dataHora(ate)}. Se o pagamento não cair até lá, ele volta a bloquear. Você pode pagar pelo PIX na aba Parcelas."
-                    historico.add("Assistente: deu prazo extra até ${dataHora(ate)}")
+                    historico.add("NAOMI: deu prazo extra até ${dataHora(ate)}")
                 } else {
                     espera.text = j.optString("erro").ifEmpty { "Não consegui dar o prazo agora. Tente de novo em alguns minutos." }
                     opcoesDepois("Preciso de mais prazo")
@@ -379,11 +379,11 @@ class SuporteActivity : Activity() {
                         val ate = j.optLong("liberadoAte"); aplicarLiberacao(ate)
                         espera.text = if (j.optBoolean("jaLiberado")) "Seu celular já está liberado até ${dataHora(ate)}. Se a tela de bloqueio ainda aparecer, toque em Verificar."
                             else "Liberei seu celular por 24 horas, até ${dataHora(ate)}. A parcela continua em atraso: pague pelo PIX na aba Parcelas para não bloquear de novo."
-                        historico.add("Assistente: liberou 24 h")
+                        historico.add("NAOMI: liberou 24 h")
                     }
                     code in 200..299 && j.optBoolean("pendente") -> {
                         espera.text = "Não consegui liberar automaticamente pelo seu histórico de pagamentos. Enviei seu pedido para a equipe NexumCell, que pode liberar por 24 ou 48 horas. Assim que decidirem, o celular destrava sozinho. Pagando pelo PIX, ele libera na hora."
-                        historico.add("Assistente: pedido de liberação enviado ao suporte")
+                        historico.add("NAOMI: pedido de liberação enviado ao suporte")
                     }
                     else -> {
                         espera.text = j.optString("erro").ifEmpty { "Não consegui verificar agora. Tente de novo em alguns minutos." }
@@ -399,7 +399,7 @@ class SuporteActivity : Activity() {
     /* ---------- roubo, furto ou perda: a assistente bloqueia na hora e explica o que fazer ---------- */
     private var esperandoBo = false
     private fun pedirRoubo(relato: String) {
-        historico.add("Assistente: perguntou o tipo (roubo/furto/perda)")
+        historico.add("NAOMI: perguntou o tipo (roubo/furto/perda)")
         bolha("Sinto muito pelo que aconteceu. Posso bloquear agora os seus aparelhos NexumCell para que ninguém consiga usar nem resetar. O que aconteceu?", false)
         val linha = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
         listOf("Roubo", "Furto", "Perda").forEach { t -> linha.addView(chip(t) { linha.visibility = View.GONE; bolha(t, true); confirmarRoubo(t, relato) }) }
@@ -421,7 +421,7 @@ class SuporteActivity : Activity() {
                     "Agora faça isto:\n1. Boletim de ocorrência: $bo.\n2. Bloqueie o celular, o chip e os apps de banco no Celular Seguro (gov.br).\n" +
                     "3. Peça à sua operadora o bloqueio da linha e um chip novo com o mesmo número.\n4. Quando tiver o número do boletim, envie aqui neste chat.\n\n" +
                     "As parcelas continuam valendo. Se o aparelho for encontrado, a loja libera o uso."
-                historico.add("Assistente: bloqueou por $tipo")
+                historico.add("NAOMI: bloqueou por $tipo")
                 esperandoBo = true
                 rolar.post { rolar.fullScroll(ScrollView.FOCUS_DOWN) }
             }

@@ -645,7 +645,7 @@ class MainActivity : Activity() {
         s2.addView(Ui.cartao(this).apply {
             addView(Ui.iconeCirculo(this@MainActivity, R.drawable.ic_chat, Ui.AZUL, Ui.AZUL_CLARO, 48))
             addView(Ui.texto(this@MainActivity, "Fale com a NexumCell", 18f, Ui.TEXTO, Ui.NEGRITO).apply { layoutParams = Ui.lp(topo = dp(12)) })
-            addView(Ui.texto(this@MainActivity, "A assistente responde na hora e, se precisar, passa para um atendente da equipe. Funciona mesmo com o aparelho bloqueado.", 14f, Ui.TEXTO2).apply { layoutParams = Ui.lp(topo = dp(6)) })
+            addView(Ui.texto(this@MainActivity, "A NAOMI, assistente virtual, responde na hora e, se precisar, passa para um atendente da equipe. Funciona mesmo com o aparelho bloqueado.", 14f, Ui.TEXTO2).apply { layoutParams = Ui.lp(topo = dp(6)) })
             addView(Ui.botao(this@MainActivity, "Iniciar atendimento") { startActivity(Intent(this@MainActivity, SuporteActivity::class.java)) }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) })
             addView(Ui.texto(this@MainActivity, "Tenha em mãos o número do contrato: $num", 12f, Ui.MUDO, grav = Gravity.CENTER).apply { layoutParams = Ui.lp(topo = dp(10)) })
         })
