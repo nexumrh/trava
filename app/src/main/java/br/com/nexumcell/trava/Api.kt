@@ -172,6 +172,24 @@ class Api(private val ctx: Context) {
         return Fs.decodeFields(f)
     }
 
+    /** Imagem anexada ao aviso da loja (avisoImagens/{id}, JPEG em base64 gravado pelo painel). Reduzida para no máximo
+     *  1024 px no lado maior, para caber na notificação. Retorna null se não existir ou não der para ler. */
+    fun buscarImagemAviso(id: String): android.graphics.Bitmap? {
+        if (!Regex("^[A-Za-z0-9_-]{4,40}$").matches(id)) return null
+        val url = "https://firestore.googleapis.com/v1/projects/${st.projectId}/databases/(default)/documents/avisoImagens/$id"
+        val (code, txt) = http("GET", url, null, idToken())
+        if (code !in 200..299) return null
+        val data = JSONObject(txt).optJSONObject("fields")?.optJSONObject("data")?.optString("stringValue").orEmpty()
+        if (!data.startsWith("data:image/")) return null
+        val bytes = android.util.Base64.decode(data.substringAfter(','), android.util.Base64.DEFAULT)
+        val lim = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, lim)
+        var amostra = 1
+        while (maxOf(lim.outWidth, lim.outHeight) / amostra > 1024) amostra *= 2
+        val opt = android.graphics.BitmapFactory.Options().apply { inSampleSize = amostra }
+        return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opt)
+    }
+
     /** O cliente abriu a conversa: a mensagem da equipe foi lida. */
     fun marcarSuporteLido() {
         val body = JSONObject().put("fields", JSONObject().put("naoLidoCliente", Fs.encode(false)))

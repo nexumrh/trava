@@ -40,7 +40,6 @@ object Notificador {
         try { nm.notify(ID_ATRASO, n) } catch (e: SecurityException) { }
     }
 
-    /** Aviso em massa enviado pela loja (ex.: feriado). Aparece uma vez por aviso. */
     /** A equipe NexumCell respondeu (ou reabriu) a conversa de suporte: aviso com a mensagem; o toque abre a conversa. */
     fun suporte(ctx: Context, texto: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -54,6 +53,7 @@ object Notificador {
         try { nm.notify(960, n) } catch (e: SecurityException) { }
     }
 
+    /** Aviso em massa enviado pela loja (ex.: feriado), com imagem opcional. Aparece uma vez por aviso. */
     fun avisoLoja(ctx: Context, d: JSONObject) {
         val a = d.optJSONObject("aviso") ?: return
         val id = a.optString("id"); if (id.isEmpty() || a.optLong("ate", 0L) < System.currentTimeMillis()) return
@@ -62,8 +62,15 @@ object Notificador {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel("loja", "Avisos da loja", NotificationManager.IMPORTANCE_HIGH))
         val texto = a.optString("texto")
-        val n = Notification.Builder(ctx, "loja").setSmallIcon(R.drawable.ic_notif).setColor(0xFF1D4ED8.toInt())
-            .setContentTitle(I18n.t("Aviso da loja")).setContentText(texto).setStyle(Notification.BigTextStyle().bigText(texto)).setAutoCancel(true).build()
+        // imagem anexada no painel (opcional): a primeira aparece grande na notificação; sem internet ou com erro, vai só o texto
+        val imgId = a.optJSONArray("imagens")?.optString(0).orEmpty()
+        val imagem = if (imgId.isEmpty()) null else try { Api(ctx).buscarImagemAviso(imgId) } catch (e: Throwable) { null }
+        val estilo: Notification.Style = if (imagem != null) Notification.BigPictureStyle().bigPicture(imagem).setSummaryText(texto)
+            else Notification.BigTextStyle().bigText(texto)
+        val b = Notification.Builder(ctx, "loja").setSmallIcon(R.drawable.ic_notif).setColor(0xFF1D4ED8.toInt())
+            .setContentTitle(I18n.t("Aviso da loja")).setContentText(texto).setStyle(estilo).setAutoCancel(true)
+        if (imagem != null) b.setLargeIcon(imagem)
+        val n = b.build()
         try { nm.notify(950, n) } catch (e: SecurityException) { }
         enviados.add("aviso-$id"); st.avisosEnviados = enviados.filter { it.isNotEmpty() }.takeLast(200).joinToString(",")
     }
